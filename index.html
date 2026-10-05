@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards Anglais</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6db3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f5f5f2;
+    --surface: #ffffff;
+    --text: #1f2328;
+    --muted: #6b7076;
+    --border: #d9dad6;
+    --ok: #2e8b57;
+    --ko: #c0392b;
+    --accent: #2f6db3;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17191c; --surface: #22252a; --text: #e8e8e6; --muted: #9aa0a6; --border: #3a3e44;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17191c; --surface: #22252a; --text: #e8e8e6; --muted: #9aa0a6; --border: #3a3e44;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+  header h1 { font-size: 1.35rem; margin: 4px 0 12px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button { flex: 1; }
+  .tabs button.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  button, select {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .controls label { display: flex; align-items: center; gap: 6px; font-size: .95rem; }
+  .controls select { min-width: 0; max-width: 100%; }
+
+  .stats { display: flex; gap: 14px; font-size: .9rem; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+  .stats b { color: var(--text); }
+  .stats .k b { color: var(--ok); }
+  .stats .r b { color: var(--ko); }
+  .bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; display: flex; margin-bottom: 16px; }
+  .bar .k { background: var(--ok); }
+  .bar .r { background: var(--ko); }
+
+  /* Carte */
+  .scene { perspective: 1200px; }
+  .card {
+    position: relative;
+    height: 340px;
+    transition: transform .5s ease;
+    transform-style: preserve-3d;
+    cursor: pointer;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 10px solid var(--accent);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center;
+  }
+  .face.back { transform: rotateY(180deg); }
+  .face .tag {
+    position: absolute; top: 10px; left: 14px; max-width: calc(100% - 120px);
+    font-size: .78rem; color: var(--accent); font-weight: 600; text-align: left;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .face .status { position: absolute; top: 10px; right: 14px; font-size: .78rem; }
+  .icon { font-size: 4.5rem; line-height: 1; margin-bottom: 14px; }
+  .word { font-size: 2rem; font-weight: 650; }
+  .example { margin-top: 14px; color: var(--muted); font-style: italic; max-width: 520px; }
+  .hint { position: absolute; bottom: 10px; font-size: .78rem; color: var(--muted); }
+  .speak {
+    margin-top: 12px; border-radius: 50%; width: 44px; height: 44px; padding: 0; font-size: 1.2rem;
+  }
+
+  .nav { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .nav .pos { flex: 1; text-align: center; color: var(--muted); font-size: .9rem; }
+  .judge { display: flex; gap: 8px; margin-top: 10px; }
+  .judge button { flex: 1; padding: 12px; font-weight: 600; }
+  .btn-ok { border-color: var(--ok); color: var(--ok); }
+  .btn-ko { border-color: var(--ko); color: var(--ko); }
+  .btn-ok.on { background: var(--ok); color: #fff; }
+  .btn-ko.on { background: var(--ko); color: #fff; }
+
+  /* Écriture & Test */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 10px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 22px; text-align: center;
+  }
+  .panel input {
+    font: inherit; font-size: 1.15rem; width: 100%; max-width: 420px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); margin-top: 16px;
+  }
+  .feedback { min-height: 3.2em; margin-top: 12px; }
+  .feedback.ok { color: var(--ok); font-weight: 600; }
+  .feedback.ko { color: var(--ko); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .choices button { padding: 14px 10px; font-size: 1.05rem; }
+  .choices button.right { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .choices button.wrong { background: var(--ko); color: #fff; border-color: var(--ko); }
+  .row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .score { font-size: 2.4rem; font-weight: 700; margin: 8px 0; }
+  .mistakes { text-align: left; max-width: 460px; margin: 12px auto 0; padding-left: 1.2em; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .hidden { display: none !important; }
+  kbd { font-size: .78rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .keys { margin-top: 14px; font-size: .8rem; color: var(--muted); text-align: center; }
+
+  @media (max-width: 520px) {
+    .card { height: 300px; }
+    .word { font-size: 1.6rem; }
+    .icon { font-size: 3.6rem; }
+    .choices { grid-template-columns: 1fr; }
+    .keys { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Flashcards : vocabulaire anglais</h1></header>
+
+  <div class="tabs" role="tablist">
+    <button data-mode="cards" class="active">Cartes</button>
+    <button data-mode="write">Écriture</button>
+    <button data-mode="quiz">Test</button>
+  </div>
+
+  <div class="controls">
+    <select id="listSel" aria-label="Liste"></select>
+    <label><input type="checkbox" id="reviewOnly"> À revoir uniquement</label>
+    <button id="shuffleBtn">Mélanger</button>
+    <button id="dirBtn" title="Inverser le sens">EN → FR</button>
+  </div>
+
+  <div class="stats">
+    <span class="k">Sues : <b id="cKnown">0</b></span>
+    <span class="r">À revoir : <b id="cReview">0</b></span>
+    <span>Restantes : <b id="cLeft">0</b></span>
+    <span>Total : <b id="cTotal">0</b></span>
+  </div>
+  <div class="bar"><div class="k" id="barK"></div><div class="r" id="barR"></div></div>
+
+  <!-- Mode cartes -->
+  <section id="modeCards">
+    <div class="scene">
+      <div class="card" id="card">
+        <div class="face front">
+          <span class="tag"></span><span class="status"></span>
+          <div class="icon"></div>
+          <div class="word"></div>
+          <button class="speak" title="Prononcer">🔊</button>
+          <span class="hint">Clic ou espace pour retourner</span>
+        </div>
+        <div class="face back">
+          <span class="tag"></span><span class="status"></span>
+          <div class="icon"></div>
+          <div class="word"></div>
+          <div class="example"></div>
+          <button class="speak" title="Prononcer">🔊</button>
+        </div>
+      </div>
+    </div>
+    <div class="judge">
+      <button class="btn-ko" id="reviewBtn">À revoir</button>
+      <button class="btn-ok" id="knowBtn">Je sais</button>
+    </div>
+    <div class="nav">
+      <button id="prevBtn">← Précédent</button>
+      <span class="pos" id="pos"></span>
+      <button id="nextBtn">Suivant →</button>
+    </div>
+    <div class="row"><button id="resetBtn">Réinitialiser le suivi de cette sélection</button></div>
+    <p class="keys"><kbd>Espace</kbd> retourner · <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>S</kbd> je sais · <kbd>R</kbd> à revoir · <kbd>P</kbd> prononcer</p>
+  </section>
+
+  <!-- Mode écriture -->
+  <section id="modeWrite" class="hidden">
+    <div class="panel" id="writePanel">
+      <div class="icon" id="wIcon"></div>
+      <div class="word" id="wPrompt"></div>
+      <form id="wForm" autocomplete="off">
+        <input id="wInput" placeholder="Traduction anglaise…" autocapitalize="off" spellcheck="false">
+        <div class="row">
+          <button type="submit" id="wCheck">Valider</button>
+          <button type="button" id="wSkip">Je ne sais pas</button>
+        </div>
+      </form>
+      <div class="feedback" id="wFeedback"></div>
+      <div class="row"><button id="wNext" class="hidden">Suivant (Entrée)</button></div>
+    </div>
+    <p class="keys" id="wPos"></p>
+  </section>
+
+  <!-- Mode test -->
+  <section id="modeQuiz" class="hidden">
+    <div class="panel" id="quizPanel"></div>
+  </section>
+
+  <div class="empty hidden" id="emptyMsg"></div>
+</div>
+
+<script>
+// Données de vocabulaire extraites de Vocabulaire_Traduction.pdf (4 listes x 20 mots).
+//
+// ===== VOCABULAIRE : c'est la seule partie à modifier pour ajouter des mots =====
+// Pour ajouter une liste : ajoute une entrée dans LISTS (id unique + couleur),
+// puis ajoute ses mots dans WORDS avec "list" égal à cet id. C'est tout.
+//
+// en   : anglais (plusieurs réponses acceptées en mode écriture : séparer par " / ")
+// fr   : traduction française
+// list : id de la liste
+// ex   : phrase d'exemple en anglais
+// icon : emoji affiché sur la carte
+
+const LISTS = [
+  { id: 1, name: "Gestion de Projet & Méthodologie", color: "#2f6db3" },
+  { id: 2, name: "Processus & Livraison",            color: "#2e8b57" },
+  { id: 3, name: "Comportement & Communication",     color: "#c0632b" },
+  { id: 4, name: "Carrière & Conditions de travail", color: "#8a4fb0" },
+];
+
+const WORDS = [
+  // Liste 1 : Gestion de Projet & Méthodologie
+  { list: 1, en: "to allocate",      fr: "allouer", ex: "We need to allocate more time to testing.", icon: "📊" },
+  { list: 1, en: "a bottleneck",     fr: "un goulot d'étranglement", ex: "Code review has become a bottleneck in our team.", icon: "🍾" },
+  { list: 1, en: "a constraint",     fr: "une contrainte", ex: "Budget is our main constraint on this project.", icon: "⛓️" },
+  { list: 1, en: "a deliverable",    fr: "un livrable", ex: "The first deliverable is a written report.", icon: "📦" },
+  { list: 1, en: "to flag",          fr: "signaler", ex: "Please flag any issue before the meeting.", icon: "🚩" },
+  { list: 1, en: "incremental",      fr: "incrémental", ex: "We add features in small incremental steps.", icon: "📶" },
+  { list: 1, en: "iterative",        fr: "itératif", ex: "Agile is an iterative way of working.", icon: "🔁" },
+  { list: 1, en: "a milestone",      fr: "un jalon", ex: "Finishing the prototype was a major milestone.", icon: "🏁" },
+  { list: 1, en: "to overrun",       fr: "dépasser", ex: "The project overran its budget by 20%.", icon: "💸" },
+  { list: 1, en: "to plan ahead",    fr: "planifier à l'avance / anticiper", ex: "If you plan ahead, exams are less stressful.", icon: "🗓️" },
+  { list: 1, en: "scope",            fr: "la portée / le périmètre", ex: "The client keeps changing the scope of the project.", icon: "🎯" },
+  { list: 1, en: "a stage",          fr: "une étape", ex: "We are at the final stage of development.", icon: "🪜" },
+  { list: 1, en: "a stakeholder",    fr: "une partie prenante", ex: "Every stakeholder was invited to the kick-off meeting.", icon: "🤝" },
+  { list: 1, en: "straightforward",  fr: "simple / direct", ex: "The installation process is quite straightforward.", icon: "➡️" },
+  { list: 1, en: "a trade off", fr: "un compromis", ex: "There is a trade-off between speed and quality.", icon: "⚖️" },
+  { list: 1, en: "unpredictable",    fr: "imprévisible", ex: "User behaviour can be unpredictable.", icon: "🎲" },
+  { list: 1, en: "a variable",       fr: "une variable", ex: "Time is the main variable we cannot control.", icon: "🔣" },
+  { list: 1, en: "a waterfall",      fr: "une cascade (méthode en cascade)", ex: "The waterfall model follows strict sequential phases.", icon: "🌊" },
+  { list: 1, en: "a workflow",       fr: "un flux de travail", ex: "Automating the workflow saved us hours each week.", icon: "🔄" },
+  { list: 1, en: "to wrap up",       fr: "conclure / terminer", ex: "Let's wrap up the meeting with a quick summary.", icon: "🎁" },
+
+  // Liste 2 : Processus & Livraison
+  { list: 2, en: "caution",          fr: "prudence", ex: "Handle customer data with caution.", icon: "⚠️" },
+  { list: 2, en: "to come down to",  fr: "se résumer à", ex: "In the end, it all comes down to the budget.", icon: "🔽" },
+  { list: 2, en: "completion",       fr: "achèvement", ex: "The completion of the project is expected in June.", icon: "✅" },
+  { list: 2, en: "delivery",         fr: "livraison", ex: "Delivery is scheduled for next Monday.", icon: "🚚" },
+  { list: 2, en: "dependencies",     fr: "dépendances", ex: "This task has several dependencies on other teams.", icon: "🔗" },
+  { list: 2, en: "discrepancies",    fr: "divergences / écarts", ex: "We found discrepancies between the two reports.", icon: "🔍" },
+  { list: 2, en: "an estimate",      fr: "une estimation", ex: "Can you give me an estimate of the cost?", icon: "🧮" },
+  { list: 2, en: "a framework",      fr: "un cadre / une structure", ex: "Scrum is a popular framework for agile teams.", icon: "🏗️" },
+  { list: 2, en: "from scratch",     fr: "de zéro / à partir de rien", ex: "We rewrote the application from scratch.", icon: "🌱" },
+  { list: 2, en: "to implement",     fr: "mettre en œuvre", ex: "We will implement the new policy next term.", icon: "🛠️" },
+  { list: 2, en: "misleading",       fr: "trompeur", ex: "The chart in the report was misleading.", icon: "🪤" },
+  { list: 2, en: "outdated",         fr: "obsolète / dépassé", ex: "The documentation is completely outdated.", icon: "🕸️" },
+  { list: 2, en: "purchase",         fr: "achat", ex: "The purchase of new laptops was approved.", icon: "🛒" },
+  { list: 2, en: "recurring",        fr: "récurrent", ex: "This is a recurring problem in every release.", icon: "🔂" },
+  { list: 2, en: "requirement",      fr: "exigence", ex: "Security is a key requirement for this app.", icon: "📋" },
+  { list: 2, en: "shipping",         fr: "expédition", ex: "Shipping takes three to five working days.", icon: "🚢" },
+  { list: 2, en: "thorough",         fr: "minutieux / approfondi", ex: "She did a thorough review of the code.", icon: "🔬" },
+  { list: 2, en: "threshold",        fr: "seuil", ex: "An alert is sent when usage exceeds the threshold.", icon: "📏" },
+  { list: 2, en: "timebound", fr: "limité dans le temps", ex: "A good objective is specific and timebound.", icon: "⏳" },
+  { list: 2, en: "update",           fr: "mise à jour", ex: "Please install the latest update before the demo.", icon: "⬆️" },
+
+  // Liste 3 : Comportement & Communication
+  { list: 3, en: "an assumption",    fr: "une hypothèse / une supposition", ex: "Don't make assumptions about what the client wants.", icon: "💭" },
+  { list: 3, en: "awareness",        fr: "sensibilisation / conscience", ex: "The campaign raised awareness about cyber security.", icon: "💡" },
+  { list: 3, en: "to behave",        fr: "se comporter", ex: "Interns are expected to behave professionally.", icon: "🙂" },
+  { list: 3, en: "to check in",      fr: "prendre des nouvelles / pointer", ex: "My manager checks in with me every Monday.", icon: "👋" },
+  { list: 3, en: "a disagreement",   fr: "un désaccord", ex: "We had a disagreement about the deadline.", icon: "🙅" },
+  { list: 3, en: "efficiency",       fr: "efficacité", ex: "The new tool improved our efficiency.", icon: "⚡" },
+  { list: 3, en: "entitled",         fr: "avoir droit / prétentieux", ex: "Employees are entitled to five weeks of holiday.", icon: "👑" },
+  { list: 3, en: "an expectation",   fr: "une attente", ex: "The results met our expectations.", icon: "🤞" },
+  { list: 3, en: "to feel off",      fr: "ne pas se sentir bien / sembler étrange", ex: "Something felt off during the interview.", icon: "😕" },
+  { list: 3, en: "to fit in",        fr: "s'intégrer", ex: "It took me a few weeks to fit in with the team.", icon: "🧩" },
+  { list: 3, en: "a handbook",       fr: "un manuel", ex: "Read the employee handbook before your first day.", icon: "📘" },
+  { list: 3, en: "to handle",        fr: "gérer", ex: "He handles stress very well.", icon: "🤹" },
+  { list: 3, en: "a misunderstanding", fr: "un malentendu", ex: "The delay was caused by a misunderstanding.", icon: "❓" },
+  { list: 3, en: "to navigate",      fr: "naviguer / gérer une situation", ex: "She knows how to navigate office politics.", icon: "🧭" },
+  { list: 3, en: "resentment",       fr: "ressentiment", ex: "Unequal pay can create resentment in a team.", icon: "😠" },
+  { list: 3, en: "to speak up",      fr: "s'exprimer / parler plus fort", ex: "Don't hesitate to speak up in meetings.", icon: "📢" },
+  { list: 3, en: "tech-savvy", fr: "technophile / doué en technologie", ex: "Our new intern is very tech-savvy.", icon: "💻" },
+  { list: 3, en: "to thrive",        fr: "prospérer / s'épanouir", ex: "Some people thrive under pressure.", icon: "🌻" },
+  { list: 3, en: "unfairly",         fr: "injustement", ex: "He felt he had been treated unfairly.", icon: "🙁" },
+  { list: 3, en: "valued",           fr: "valorisé / estimé", ex: "Employees work better when they feel valued.", icon: "💎" },
+
+  // Liste 4 : Carrière & Conditions de travail
+  { list: 4, en: "accountability",   fr: "responsabilité (obligation de rendre des comptes)", ex: "Managers must take accountability for their decisions.", icon: "🧾" },
+  { list: 4, en: "amenities",        fr: "commodités / équipements", ex: "The office has great amenities, including a gym.", icon: "☕" },
+  { list: 4, en: "consistency",      fr: "cohérence / constance", ex: "Consistency is key when you revise for exams.", icon: "📐" },
+  { list: 4, en: "disappointed",     fr: "déçu", ex: "I was disappointed with my internship results.", icon: "😞" },
+  { list: 4, en: "disengaged",       fr: "désengagé", ex: "Disengaged employees are less productive.", icon: "😶" },
+  { list: 4, en: "to downsize",      fr: "réduire les effectifs", ex: "The company had to downsize after the crisis.", icon: "📉" },
+  { list: 4, en: "eager to",         fr: "impatient de / désireux de", ex: "I am eager to start my new job.", icon: "🤩" },
+  { list: 4, en: "fast-paced", fr: "au rythme rapide", ex: "Start-ups offer a fast-paced environment.", icon: "🏃" },
+  { list: 4, en: "to fire",          fr: "renvoyer / licencier", ex: "He was fired for being constantly late.", icon: "🚪" },
+  { list: 4, en: "an income",        fr: "un revenu", ex: "Students often have a low income.", icon: "💰" },
+  { list: 4, en: "a loan",           fr: "un prêt", ex: "She took out a student loan to pay for her studies.", icon: "🏦" },
+  { list: 4, en: "to overcome",      fr: "surmonter", ex: "We overcame many technical difficulties.", icon: "🧗" },
+  { list: 4, en: "oversight",        fr: "supervision / oubli", ex: "The error was due to an oversight in the testing phase.", icon: "👁️" },
+  { list: 4, en: "perks",            fr: "avantages (en nature)", ex: "Free lunch is one of the perks of the job.", icon: "🎟️" },
+  { list: 4, en: "to quit",          fr: "démissionner", ex: "She quit her job to go back to university.", icon: "🧳" },
+  { list: 4, en: "relieved",         fr: "soulagé", ex: "I was relieved when I passed the exam.", icon: "😌" },
+  { list: 4, en: "reluctant",        fr: "réticent", ex: "He was reluctant to change his habits.", icon: "🤨" },
+  { list: 4, en: "resolve",          fr: "détermination / résoudre", ex: "We need to resolve this conflict quickly.", icon: "💪" },
+  { list: 4, en: "to retire",        fr: "prendre sa retraite", ex: "My boss plans to retire next year.", icon: "🏖️" },
+  { list: 4, en: "to set boundaries", fr: "fixer des limites", ex: "It's important to set boundaries between work and private life.", icon: "🚧" },
+];
+// ===== FIN DU VOCABULAIRE =====
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const STORE_KEY = "vocab-flashcards-progress";
+  const $ = (id) => document.getElementById(id);
+  const listById = Object.fromEntries(LISTS.map((l) => [l.id, l]));
+
+  // ---------- Suivi (localStorage) ----------
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
+  const keyOf = (w) => w.list + "|" + w.en;
+  const statusOf = (w) => progress[keyOf(w)] || null;
+  function setStatus(w, s) {
+    if (s) progress[keyOf(w)] = s; else delete progress[keyOf(w)];
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* stockage indisponible */ }
+  }
+
+  // ---------- État ----------
+  const state = { mode: "cards", list: "all", reviewOnly: false, enFirst: true, deck: [], idx: 0 };
+
+  function poolForList() {
+    return WORDS.filter((w) => state.list === "all" || w.list === Number(state.list));
+  }
+  function buildDeck() {
+    let d = poolForList();
+    if (state.reviewOnly) d = d.filter((w) => statusOf(w) === "review");
+    state.deck = d;
+    state.idx = 0;
+  }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const colorOf = (w) => (listById[w.list] || {}).color || "#555";
+
+  // ---------- Prononciation ----------
+  let voice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find((v) => v.lang === "en-GB") || vs.find((v) => v.lang === "en-US") ||
+            vs.find((v) => /^en/i.test(v.lang)) || null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.split(" / ")[0]);
+    u.lang = voice ? voice.lang : "en-GB";
+    if (voice) u.voice = voice;
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- Compteurs ----------
+  function updateStats() {
+    const pool = poolForList();
+    const k = pool.filter((w) => statusOf(w) === "known").length;
+    const r = pool.filter((w) => statusOf(w) === "review").length;
+    const t = pool.length;
+    $("cKnown").textContent = k;
+    $("cReview").textContent = r;
+    $("cLeft").textContent = t - k - r;
+    $("cTotal").textContent = t;
+    $("barK").style.width = t ? (k / t * 100) + "%" : "0";
+    $("barR").style.width = t ? (r / t * 100) + "%" : "0";
+  }
+
+  function showEmpty() {
+    const empty = state.deck.length === 0;
+    $("emptyMsg").classList.toggle("hidden", !empty);
+    $("emptyMsg").textContent = state.reviewOnly
+      ? "Aucun mot à revoir dans cette sélection. Bravo !"
+      : "Aucun mot dans cette sélection.";
+    return empty;
+  }
+
+  // ---------- Mode cartes ----------
+  const card = $("card");
+  function renderCard() {
+    updateStats();
+    $("modeCards").classList.toggle("hidden", showEmpty());
+    if (!state.deck.length) return;
+    const w = state.deck[state.idx];
+    const list = listById[w.list];
+    card.classList.remove("flipped");
+    card.style.setProperty("--accent", colorOf(w));
+    const front = card.querySelector(".front"), back = card.querySelector(".back");
+    [front, back].forEach((f) => {
+      f.querySelector(".tag").textContent = "Liste " + w.list + (list ? " · " + list.name : "");
+      f.querySelector(".icon").textContent = w.icon || "";
+      const s = statusOf(w);
+      const st = f.querySelector(".status");
+      st.textContent = s === "known" ? "✓ sue" : s === "review" ? "↻ à revoir" : "";
+      st.style.color = s === "known" ? "var(--ok)" : "var(--ko)";
+    });
+    front.querySelector(".word").textContent = state.enFirst ? w.en : w.fr;
+    back.querySelector(".word").textContent = state.enFirst ? w.fr : w.en;
+    back.querySelector(".example").textContent = w.ex || "";
+    $("pos").textContent = (state.idx + 1) + " / " + state.deck.length;
+    $("prevBtn").disabled = state.idx === 0;
+    $("nextBtn").disabled = state.idx === state.deck.length - 1;
+    const s = statusOf(w);
+    $("knowBtn").classList.toggle("on", s === "known");
+    $("reviewBtn").classList.toggle("on", s === "review");
+  }
+  function flip() { card.classList.toggle("flipped"); }
+  function go(delta) {
+    const n = state.idx + delta;
+    if (n < 0 || n >= state.deck.length) return;
+    state.idx = n;
+    renderCard();
+  }
+  function judge(s) {
+    if (!state.deck.length) return;
+    const w = state.deck[state.idx];
+    setStatus(w, statusOf(w) === s ? null : s);
+    // En mode "à revoir uniquement", un mot su sort de la pile
+    if (state.reviewOnly && s === "known" && statusOf(w) === "known") {
+      state.deck.splice(state.idx, 1);
+      if (state.idx >= state.deck.length) state.idx = Math.max(0, state.deck.length - 1);
+      renderCard();
+      return;
+    }
+    if (state.idx < state.deck.length - 1) state.idx++;
+    renderCard();
+  }
+
+  card.addEventListener("click", (e) => { if (!e.target.closest(".speak")) flip(); });
+  card.querySelectorAll(".speak").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (state.deck.length) speak(state.deck[state.idx].en);
+  }));
+  $("prevBtn").onclick = () => go(-1);
+  $("nextBtn").onclick = () => go(1);
+  $("knowBtn").onclick = () => judge("known");
+  $("reviewBtn").onclick = () => judge("review");
+  $("resetBtn").onclick = () => {
+    // Confirmation en deux clics (confirm() est bloqué sur certaines pages hébergées)
+    const b = $("resetBtn");
+    if (!b.dataset.armed) {
+      b.dataset.armed = "1";
+      b.textContent = "Confirmer : effacer le suivi de cette sélection ?";
+      setTimeout(() => { delete b.dataset.armed; b.textContent = "Réinitialiser le suivi de cette sélection"; }, 4000);
+      return;
+    }
+    delete b.dataset.armed;
+    b.textContent = "Réinitialiser le suivi de cette sélection";
+    poolForList().forEach((w) => setStatus(w, null));
+    refresh();
+  };
+
+  // ---------- Mode écriture ----------
+  function normalize(s) {
+    return s.toLowerCase()
+      .replace(/[’']/g, "'")
+      .replace(/\(.*?\)/g, " ")
+      .replace(/[.,;:!?"]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(to|a|an|the) /, "")
+      .replace(/[\s-]/g, "");   // "trade-off" = "trade off" = "tradeoff"
+  }
+  function answersOf(w) {
+    return w.en.split(/\s*\/\s*/).map(normalize).filter(Boolean);
+  }
+  let wAnswered = false;
+  function renderWrite() {
+    updateStats();
+    $("modeWrite").classList.toggle("hidden", showEmpty());
+    if (!state.deck.length) return;
+    const w = state.deck[state.idx];
+    $("writePanel").style.setProperty("--accent", colorOf(w));
+    $("wIcon").textContent = w.icon || "";
+    $("wPrompt").textContent = w.fr;
+    $("wInput").value = "";
+    $("wInput").disabled = false;
+    $("wCheck").disabled = false;
+    $("wSkip").disabled = false;
+    $("wFeedback").textContent = "";
+    $("wFeedback").className = "feedback";
+    $("wNext").classList.add("hidden");
+    $("wPos").textContent = "Mot " + (state.idx + 1) + " / " + state.deck.length;
+    wAnswered = false;
+    $("wInput").focus();
+  }
+  function checkWrite(skip) {
+    if (wAnswered || !state.deck.length) return;
+    const w = state.deck[state.idx];
+    const given = normalize($("wInput").value);
+    if (!skip && !given) return;
+    const ok = !skip && answersOf(w).includes(given);
+    wAnswered = true;
+    setStatus(w, ok ? "known" : "review");
+    updateStats();
+    const fb = $("wFeedback");
+    fb.className = "feedback " + (ok ? "ok" : "ko");
+    fb.textContent = "";
+    if (ok) {
+      fb.append("✓ Correct : " + w.en);
+    } else {
+      fb.append("✗ Réponse attendue : ");
+      const b = document.createElement("b");
+      b.textContent = w.en;
+      fb.append(b);
+    }
+    if (w.ex) {
+      const ex = document.createElement("div");
+      ex.className = "example";
+      ex.textContent = w.ex;
+      fb.append(ex);
+    }
+    speak(w.en);
+    $("wInput").disabled = true;
+    $("wCheck").disabled = true;
+    $("wSkip").disabled = true;
+    $("wNext").classList.remove("hidden");
+    $("wNext").textContent = state.idx < state.deck.length - 1 ? "Suivant (Entrée)" : "Recommencer (Entrée)";
+    $("wNext").focus();
+  }
+  function nextWrite() {
+    state.idx = state.idx < state.deck.length - 1 ? state.idx + 1 : 0;
+    renderWrite();
+  }
+  $("wForm").addEventListener("submit", (e) => { e.preventDefault(); checkWrite(false); });
+  $("wSkip").onclick = () => checkWrite(true);
+  $("wNext").onclick = nextWrite;
+
+  // ---------- Mode test (QCM) ----------
+  let quiz = null;
+  function startQuiz() {
+    updateStats();
+    $("modeQuiz").classList.toggle("hidden", showEmpty());
+    if (!state.deck.length) return;
+    quiz = { qs: shuffle(state.deck.slice()), i: 0, score: 0, mistakes: [], answered: false };
+    renderQuestion();
+  }
+  function renderQuestion() {
+    const p = $("quizPanel");
+    p.textContent = "";
+    if (quiz.i >= quiz.qs.length) return renderQuizEnd();
+    const w = quiz.qs[quiz.i];
+    p.style.setProperty("--accent", colorOf(w));
+    const field = state.enFirst ? "fr" : "en";   // ce qu'on doit choisir
+    const shown = state.enFirst ? w.en : w.fr;
+
+    // Distracteurs : d'abord la même liste, sinon tout le vocabulaire
+    let others = WORDS.filter((x) => x.list === w.list && x[field] !== w[field]);
+    if (others.length < 3) others = others.concat(WORDS.filter((x) => x.list !== w.list && x[field] !== w[field]));
+    const seen = new Set([w[field]]);
+    const opts = [w];
+    for (const x of shuffle(others.slice())) {
+      if (opts.length === 4) break;
+      if (!seen.has(x[field])) { seen.add(x[field]); opts.push(x); }
+    }
+    shuffle(opts);
+
+    const head = document.createElement("p");
+    head.className = "keys";
+    head.textContent = "Question " + (quiz.i + 1) + " / " + quiz.qs.length + " · Score " + quiz.score;
+    const icon = document.createElement("div"); icon.className = "icon"; icon.textContent = w.icon || "";
+    const word = document.createElement("div"); word.className = "word"; word.textContent = shown;
+    const sp = document.createElement("button"); sp.className = "speak"; sp.textContent = "🔊"; sp.title = "Prononcer";
+    sp.onclick = () => speak(w.en);
+    const grid = document.createElement("div"); grid.className = "choices";
+    quiz.answered = false;
+    opts.forEach((o, n) => {
+      const b = document.createElement("button");
+      b.textContent = (n + 1) + ". " + o[field];
+      b.dataset.right = o === w ? "1" : "";
+      b.onclick = () => answerQuiz(b, o === w, w);
+      grid.append(b);
+    });
+    const next = document.createElement("div"); next.className = "row";
+    p.append(head, icon, word, sp, grid, next);
+  }
+  function answerQuiz(btn, ok, w) {
+    if (quiz.answered) return;
+    quiz.answered = true;
+    const grid = btn.parentElement;
+    grid.querySelectorAll("button").forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.right) b.classList.add("right");
+    });
+    if (ok) quiz.score++;
+    else { btn.classList.add("wrong"); quiz.mistakes.push(w); }
+    setStatus(w, ok ? "known" : "review");
+    updateStats();
+    const row = $("quizPanel").querySelector(".row");
+    const nb = document.createElement("button");
+    nb.textContent = quiz.i < quiz.qs.length - 1 ? "Question suivante (Entrée)" : "Voir le score (Entrée)";
+    nb.id = "qNext";
+    nb.onclick = () => { quiz.i++; renderQuestion(); };
+    row.append(nb);
+    nb.focus();
+  }
+  function renderQuizEnd() {
+    const p = $("quizPanel");
+    p.style.setProperty("--accent", state.list === "all" ? "var(--text)" : listById[state.list].color);
+    const total = quiz.qs.length;
+    const h = document.createElement("h2"); h.textContent = "Test terminé";
+    const s = document.createElement("div"); s.className = "score"; s.textContent = quiz.score + " / " + total;
+    const pct = document.createElement("p"); pct.textContent = Math.round(quiz.score / total * 100) + " % de bonnes réponses";
+    p.append(h, s, pct);
+    if (quiz.mistakes.length) {
+      const t = document.createElement("p"); t.textContent = "Mots à revoir (ajoutés à ta pile « à revoir ») :";
+      const ul = document.createElement("ul"); ul.className = "mistakes";
+      quiz.mistakes.forEach((w) => {
+        const li = document.createElement("li");
+        li.textContent = (w.icon ? w.icon + " " : "") + w.en + " : " + w.fr;
+        ul.append(li);
+      });
+      p.append(t, ul);
+    }
+    const row = document.createElement("div"); row.className = "row";
+    const again = document.createElement("button"); again.textContent = "Recommencer"; again.onclick = startQuiz;
+    row.append(again);
+    p.append(row);
+  }
+
+  // ---------- Commandes globales ----------
+  function refresh() {
+    buildDeck();
+    render();
+  }
+  function render() {
+    $("modeCards").classList.add("hidden");
+    $("modeWrite").classList.add("hidden");
+    $("modeQuiz").classList.add("hidden");
+    if (state.mode === "cards") renderCard();
+    else if (state.mode === "write") renderWrite();
+    else startQuiz();
+  }
+
+  const sel = $("listSel");
+  sel.append(new Option("Toutes les listes (" + WORDS.length + ")", "all"));
+  LISTS.forEach((l) => {
+    const n = WORDS.filter((w) => w.list === l.id).length;
+    sel.append(new Option("Liste " + l.id + " : " + l.name + " (" + n + ")", l.id));
+  });
+  sel.onchange = () => { state.list = sel.value; refresh(); };
+  $("reviewOnly").onchange = (e) => { state.reviewOnly = e.target.checked; refresh(); };
+  $("shuffleBtn").onclick = () => { shuffle(state.deck); state.idx = 0; render(); };
+  $("dirBtn").onclick = () => {
+    state.enFirst = !state.enFirst;
+    $("dirBtn").textContent = state.enFirst ? "EN → FR" : "FR → EN";
+    render();
+  };
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    state.mode = b.dataset.mode;
+    $("dirBtn").classList.toggle("hidden", state.mode === "write");
+    state.idx = 0;
+    render();
+  }));
+
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target.tagName === "INPUT" && e.target.type !== "checkbox";
+    if (state.mode === "cards" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === "Space") { e.preventDefault(); flip(); }
+      else if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "s" || e.key === "S") judge("known");
+      else if (e.key === "r" || e.key === "R") judge("review");
+      else if (e.key === "p" || e.key === "P") { if (state.deck.length) speak(state.deck[state.idx].en); }
+    } else if (state.mode === "write" && e.key === "Enter" && wAnswered && e.target.id !== "wNext") {
+      e.preventDefault(); nextWrite();
+    } else if (state.mode === "quiz" && quiz && !quiz.answered && /^[1-4]$/.test(e.key)) {
+      const b = $("quizPanel").querySelectorAll(".choices button")[Number(e.key) - 1];
+      if (b) b.click();
+    }
+  });
+
+  refresh();
+})();
+</script>
+<script>
+// Mise en cache pour fonctionner sans connexion
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
