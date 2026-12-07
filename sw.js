@@ -1,5 +1,5 @@
 // Change ce numéro à chaque mise à jour du vocabulaire pour que les téléphones la récupèrent.
-const VERSION = "flashcards-v1";
+const VERSION = "flashcards-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

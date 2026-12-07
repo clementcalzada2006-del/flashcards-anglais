@@ -238,7 +238,7 @@
 </div>
 
 <script>
-// Données de vocabulaire extraites de Vocabulaire_Traduction.pdf (4 listes x 20 mots).
+// Données de vocabulaire : listes 1 à 4 extraites de Vocabulaire_Traduction.pdf, listes 5 et 6 (MP3.3a et MP3.3b) ajoutées depuis Moodle (6 listes x 20 mots).
 //
 // ===== VOCABULAIRE : c'est la seule partie à modifier pour ajouter des mots =====
 // Pour ajouter une liste : ajoute une entrée dans LISTS (id unique + couleur),
@@ -255,6 +255,8 @@ const LISTS = [
   { id: 2, name: "Processus & Livraison",            color: "#2e8b57" },
   { id: 3, name: "Comportement & Communication",     color: "#c0632b" },
   { id: 4, name: "Carrière & Conditions de travail", color: "#8a4fb0" },
+  { id: 5, name: "IA au travail : Opérations & Prévisions", color: "#1f8a8a" },
+  { id: 6, name: "IA au travail : Risques & Décisions",    color: "#b03a5b" },
 ];
 
 const WORDS = [
@@ -345,6 +347,50 @@ const WORDS = [
   { list: 4, en: "resolve",          fr: "détermination / résoudre", ex: "We need to resolve this conflict quickly.", icon: "💪" },
   { list: 4, en: "to retire",        fr: "prendre sa retraite", ex: "My boss plans to retire next year.", icon: "🏖️" },
   { list: 4, en: "to set boundaries", fr: "fixer des limites", ex: "It's important to set boundaries between work and private life.", icon: "🚧" },
+
+  // Liste 5 : MP3.3a, IA au travail : Opérations & Prévisions (ajoutée depuis Moodle)
+  { list: 5, en: "accuracy",         fr: "la précision / l'exactitude", ex: "The accuracy of the AI forecast was surprisingly high.", icon: "🎯" },
+  { list: 5, en: "to acknowledge",   fr: "reconnaître / accuser réception de", ex: "Please acknowledge receipt of this email.", icon: "📩" },
+  { list: 5, en: "to bend",          fr: "plier / contourner (les règles)", ex: "Employees should not bend the rules, even under pressure.", icon: "🤸" },
+  { list: 5, en: "a breakdown",      fr: "une panne / une ventilation détaillée", ex: "A breakdown of the system stopped production for two hours.", icon: "🔧" },
+  { list: 5, en: "clueless",         fr: "complètement perdu / dépassé", ex: "I was clueless about how the new software worked.", icon: "🤷" },
+  { list: 5, en: "congestion",       fr: "la congestion / l'engorgement", ex: "Network congestion slows down the AI tool at peak hours.", icon: "🚦" },
+  { list: 5, en: "to draft",         fr: "rédiger (un brouillon)", ex: "AI can draft a first version of a report in seconds.", icon: "📝" },
+  { list: 5, en: "an enquiry",       fr: "une demande de renseignements", ex: "The chatbot answers customer enquiries around the clock.", icon: "💬" },
+  { list: 5, en: "to forecast",      fr: "prévoir / faire des prévisions", ex: "The software forecasts demand for the next quarter.", icon: "🔮" },
+  { list: 5, en: "genuine",          fr: "authentique / sincère", ex: "She showed genuine interest in the project.", icon: "💯" },
+  { list: 5, en: "to override",      fr: "passer outre / annuler (une décision automatique)", ex: "A manager can override the AI's decision.", icon: "🎛️" },
+  { list: 5, en: "pace",             fr: "le rythme", ex: "AI is changing the workplace at a rapid pace.", icon: "⏱️" },
+  { list: 5, en: "promising",        fr: "prometteur", ex: "The first results of the pilot look promising.", icon: "🌟" },
+  { list: 5, en: "sensitive",        fr: "sensible / confidentiel", ex: "Never upload sensitive data to a public AI tool.", icon: "🔒" },
+  { list: 5, en: "a shelf",          fr: "une étagère / un rayon", ex: "The robot places each box on the right shelf.", icon: "🗄️" },
+  { list: 5, en: "supply chain",     fr: "la chaîne d'approvisionnement", ex: "AI helps companies optimise their supply chain.", icon: "🏭" },
+  { list: 5, en: "useless",          fr: "inutile", ex: "The tool is useless without good training data.", icon: "🗑️" },
+  { list: 5, en: "to wear out",      fr: "s'user / épuiser", ex: "Constant overtime can wear out even the best employees.", icon: "😫" },
+  { list: 5, en: "willingness",      fr: "la volonté / la bonne volonté", ex: "Success depends on the team's willingness to learn.", icon: "🙌" },
+  { list: 5, en: "worthwhile",       fr: "qui en vaut la peine", ex: "Learning to use AI tools is a worthwhile investment.", icon: "👍" },
+
+  // Liste 6 : MP3.3b, IA au travail : Risques & Décisions (ajoutée depuis Moodle)
+  { list: 6, en: "accountability",   fr: "responsabilité (obligation de rendre des comptes)", ex: "Accountability is a major issue when AI makes decisions.", icon: "🧾" },
+  { list: 6, en: "bias",             fr: "un biais / un parti pris", ex: "The algorithm showed a bias against some candidates.", icon: "🙈" },
+  { list: 6, en: "to catch up",      fr: "rattraper son retard", ex: "I need to catch up on the lessons I missed.", icon: "⏩" },
+  { list: 6, en: "to dump",          fr: "se débarrasser de / balancer", ex: "Don't dump confidential files into a public chatbot.", icon: "🚮" },
+  { list: 6, en: "a flaw",           fr: "un défaut / une faille", ex: "The audit revealed a serious flaw in the model.", icon: "🐞" },
+  { list: 6, en: "to hallucinate",   fr: "halluciner (inventer de fausses informations)", ex: "Some AI models hallucinate facts that do not exist.", icon: "👻" },
+  { list: 6, en: "a hurdle",         fr: "un obstacle", ex: "Data privacy is the biggest hurdle for the project.", icon: "🧱" },
+  { list: 6, en: "a liability",      fr: "un risque (juridique) / un passif", ex: "Using unreliable AI tools can be a legal liability.", icon: "💣" },
+  { list: 6, en: "to lock down",     fr: "verrouiller / sécuriser", ex: "The IT team locked down all the company laptops.", icon: "🔐" },
+  { list: 6, en: "misleading",       fr: "trompeur", ex: "AI-generated summaries can be misleading.", icon: "🪤" },
+  { list: 6, en: "to outweigh",      fr: "l'emporter sur / peser plus lourd que", ex: "The benefits of AI outweigh the risks.", icon: "🏋️" },
+  { list: 6, en: "to sharpen",       fr: "affûter / perfectionner", ex: "Training courses help employees sharpen their skills.", icon: "✏️" },
+  { list: 6, en: "a shortage",       fr: "une pénurie", ex: "There is a shortage of skilled AI engineers.", icon: "📭" },
+  { list: 6, en: "a spike",          fr: "un pic / une hausse soudaine", ex: "We noticed a spike in complaints after the update.", icon: "📈" },
+  { list: 6, en: "stakes",           fr: "les enjeux", ex: "The stakes are high when AI is used in healthcare.", icon: "🎰" },
+  { list: 6, en: "to streamline",    fr: "rationaliser / simplifier", ex: "AI tools help streamline repetitive tasks.", icon: "🧹" },
+  { list: 6, en: "take an informed decision", fr: "prendre une décision éclairée", ex: "Managers need reliable data to take an informed decision.", icon: "🧠" },
+  { list: 6, en: "to take the fall", fr: "porter le chapeau", ex: "The junior analyst had to take the fall for the AI's mistake.", icon: "🎩" },
+  { list: 6, en: "trustworthy",      fr: "digne de confiance / fiable", ex: "A trustworthy AI system must be transparent.", icon: "🛡️" },
+  { list: 6, en: "unforeseen",       fr: "imprévu", ex: "Unforeseen problems delayed the launch.", icon: "🌩️" },
 ];
 // ===== FIN DU VOCABULAIRE =====
 </script>
